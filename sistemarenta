@@ -1,0 +1,114 @@
+import customtkinter as ctk
+from tkinter import messagebox
+
+# Configuración de apariencia
+ctk.set_appearance_mode("System")  # Detecta si usas modo claro u oscuro
+ctk.set_default_color_theme("blue")
+
+class AppRentaAutos(ctk.CTk):
+    def __init__(self):
+        super().__init__()
+
+        self.title("Sistema de Gestión de Renta de Autos")
+        self.geometry("800x500")
+
+        # --- DATOS EN MEMORIA (Sin base de datos) ---
+        self.lista_clientes = []
+        self.lista_autos = [
+            {"id": "1", "modelo": "Toyota Corolla", "precio": 500, "estado": "Disponible"},
+            {"id": "2", "modelo": "Nissan Versa", "precio": 450, "estado": "Disponible"}
+        ]
+        self.lista_rentas = []
+
+        # --- DISEÑO DE LA INTERFAZ ---
+        self.tabview = ctk.CTkTabview(self, width=750, height=450)
+        self.tabview.pack(padx=20, pady=20)
+
+        self.tabview.add("Clientes")
+        self.tabview.add("Vehículos")
+        self.tabview.add("Rentas")
+
+        self.setup_clientes()
+        self.setup_vehiculos()
+        self.setup_rentas()
+
+    # --- PESTAÑA 1: REGISTRO DE CLIENTES ---
+    def setup_clientes(self):
+        self.lbl_cli = ctk.CTkLabel(self.tabview.tab("Clientes"), text="Registro de Nuevo Cliente", font=("Arial", 20))
+        self.lbl_cli.pack(pady=10)
+
+        self.entry_nombre = ctk.CTkEntry(self.tabview.tab("Clientes"), placeholder_text="Nombre Completo", width=300)
+        self.entry_nombre.pack(pady=10)
+
+        self.entry_licencia = ctk.CTkEntry(self.tabview.tab("Clientes"), placeholder_text="Num. de Licencia", width=300)
+        self.entry_licencia.pack(pady=10)
+
+        self.btn_reg_cli = ctk.CTkButton(self.tabview.tab("Clientes"), text="Registrar Cliente", command=self.registrar_cliente)
+        self.btn_reg_cli.pack(pady=20)
+
+    def registrar_cliente(self):
+        nombre = self.entry_nombre.get()
+        lic = self.entry_licencia.get()
+        if nombre and lic:
+            self.lista_clientes.append({"nombre": nombre, "licencia": lic})
+            messagebox.showinfo("Éxito", f"Cliente {nombre} registrado correctamente.")
+            self.entry_nombre.delete(0, 'end')
+            self.entry_licencia.delete(0, 'end')
+        else:
+            messagebox.showwarning("Error", "Por favor llena todos los campos.")
+
+    # --- PESTAÑA 2: CONTROL DE VEHÍCULOS ---
+    def setup_vehiculos(self):
+        self.lbl_auto = ctk.CTkLabel(self.tabview.tab("Vehículos"), text="Inventario de Autos", font=("Arial", 20))
+        self.lbl_auto.pack(pady=10)
+
+        self.txt_inventario = ctk.CTkTextbox(self.tabview.tab("Vehículos"), width=600, height=200)
+        self.txt_inventario.pack(pady=10)
+        
+        self.btn_actualizar = ctk.CTkButton(self.tabview.tab("Vehículos"), text="Actualizar Lista", command=self.mostrar_autos)
+        self.btn_actualizar.pack(pady=10)
+        self.mostrar_autos()
+
+    def mostrar_autos(self):
+        self.txt_inventario.delete("1.0", "end")
+        for auto in self.lista_autos:
+            info = f"ID: {auto['id']} | {auto['modelo']} | ${auto['precio']}/día | {auto['estado']}\n"
+            self.txt_inventario.insert("end", info)
+
+    # --- PESTAÑA 3: GESTIÓN DE RENTAS ---
+    def setup_rentas(self):
+        self.lbl_renta = ctk.CTkLabel(self.tabview.tab("Rentas"), text="Generar Renta de Vehículo", font=("Arial", 20))
+        self.lbl_renta.pack(pady=10)
+
+        self.entry_id_auto = ctk.CTkEntry(self.tabview.tab("Rentas"), placeholder_text="ID del Auto a rentar", width=200)
+        self.entry_id_auto.pack(pady=10)
+
+        self.btn_rentar = ctk.CTkButton(self.tabview.tab("Rentas"), text="Confirmar Renta", fg_color="green", command=self.procesar_renta)
+        self.btn_rentar.pack(pady=10)
+
+        self.btn_devolver = ctk.CTkButton(self.tabview.tab("Rentas"), text="Procesar Devolución", fg_color="orange", command=self.procesar_devolucion)
+        self.btn_devolver.pack(pady=10)
+
+    def procesar_renta(self):
+        id_a = self.entry_id_auto.get()
+        for auto in self.lista_autos:
+            if auto["id"] == id_a and auto["estado"] == "Disponible":
+                auto["estado"] = "Rentado"
+                messagebox.showinfo("Renta", f"El auto {auto['modelo']} ha sido rentado.")
+                self.mostrar_autos()
+                return
+        messagebox.showerror("Error", "Auto no disponible o no encontrado.")
+
+    def procesar_devolucion(self):
+        id_a = self.entry_id_auto.get()
+        for auto in self.lista_autos:
+            if auto["id"] == id_a and auto["estado"] == "Rentado":
+                auto["estado"] = "Disponible"
+                messagebox.showinfo("Devolución", f"El auto {auto['modelo']} ha sido entregado.")
+                self.mostrar_autos()
+                return
+        messagebox.showerror("Error", "ID no válido o el auto no estaba rentado.")
+
+if __name__ == "__main__":
+    app = AppRentaAutos()
+    app.mainloop()
